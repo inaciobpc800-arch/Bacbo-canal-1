@@ -25,10 +25,9 @@ def send(text):
         print(r.read())
 
 def analisar(historico):
-    # tira os empates da analise
     h = [x for x in historico if x != "tie"]
     if len(h) >= 2 and h[-1] == h[-2]:
-        return h[-1]  # segue a tendencia
+        return h[-1]
     if h:
         return "banker" if h[-1] == "player" else "player"
     return "banker"
@@ -36,6 +35,14 @@ def analisar(historico):
 def mandar_sinal(cor):
     nome = "🔴 VERMELHO" if cor == "banker" else "🔵 AZUL"
     send(f"🎲 BAC BO\n\nEntrar no {nome}\n🟡 COBRE EMPATE\n\nMesa: BACBO BRASILEIRO\nRealizar até 2 gale")
+
+greens = 0
+loss = 0
+
+def placar():
+    total = greens + loss
+    perc = int(greens * 100 / total) if total else 0
+    return f"\n\n📊 Placar\n✅ Greens: {greens}\n❌ Loss: {loss}\n🎯 Assertividade: {perc}%"
 
 last_id = None
 historico = []
@@ -61,12 +68,13 @@ while True:
                 mandar_sinal(sinal)
 
             elif resultado == sinal or resultado == "tie":
+                greens += 1
                 if resultado == "tie":
-                    send("✅✅ EMPATE 🟡")
+                    send("✅✅ EMPATE 🟡" + placar())
                 elif gale == 0:
-                    send("✅✅✅")
+                    send("✅✅✅" + placar())
                 else:
-                    send(f"✅✅ NO GALE {gale}")
+                    send(f"✅✅ NO GALE {gale}" + placar())
                 sinal = analisar(historico)
                 gale = 0
                 time.sleep(3)
@@ -77,7 +85,8 @@ while True:
                 send(f"🔄 Indo para Gale {gale}")
 
             else:
-                send("❌ LOSS")
+                loss += 1
+                send("❌ LOSS" + placar())
                 sinal = analisar(historico)
                 gale = 0
                 time.sleep(3)
