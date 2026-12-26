@@ -24,16 +24,65 @@ def send(text):
     with urlopen(req, timeout=15) as r:
         print(r.read())
 
+def analisar(historico):
+    # tira os empates da analise
+    h = [x for x in historico if x != "tie"]
+    if len(h) >= 2 and h[-1] == h[-2]:
+        return h[-1]  # segue a tendencia
+    if h:
+        return "banker" if h[-1] == "player" else "player"
+    return "banker"
+
+def mandar_sinal(cor):
+    nome = "🔴 VERMELHO" if cor == "banker" else "🔵 AZUL"
+    send(f"🎲 BAC BO\n\nEntrar no {nome}\n🟡 COBRE EMPATE\n\nMesa: BACBO BRASILEIRO\nRealizar até 2 gale")
+
 last_id = None
+historico = []
+sinal = None
+gale = 0
+
 while True:
     try:
         d = get_latest()
         if d["id"] != last_id:
-            if last_id is not None:
-                p = d["data"]["player"]; b = d["data"]["banker"]
-                nome = {"player": "🔵 AZUL", "banker": "🔴 VERMELHO", "tie": "🟡 EMPATE"}[d["outcome"]]
-                send(f"{nome}\nAzul {p['score']} {p['dice']} x {b['score']} {b['dice']} Vermelho")
+            primeiro = last_id is None
             last_id = d["id"]
+            resultado = d["outcome"]
+            historico.append(resultado)
+            historico = historico[-20:]
+
+            if primeiro:
+                continue
+
+            if sinal is None:
+                sinal = analisar(historico)
+                gale = 0
+                mandar_sinal(sinal)
+
+            elif resultado == sinal or resultado == "tie":
+                if resultado == "tie":
+                    send("✅✅ EMPATE 🟡")
+                elif gale == 0:
+                    send("✅✅✅")
+                else:
+                    send(f"✅✅ NO GALE {gale}")
+                sinal = analisar(historico)
+                gale = 0
+                time.sleep(3)
+                mandar_sinal(sinal)
+
+            elif gale < 2:
+                gale += 1
+                send(f"🔄 Indo para Gale {gale}")
+
+            else:
+                send("❌ LOSS")
+                sinal = analisar(historico)
+                gale = 0
+                time.sleep(3)
+                mandar_sinal(sinal)
+
     except Exception as e:
         print("erro", e)
     time.sleep(10)
